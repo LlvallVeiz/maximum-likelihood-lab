@@ -1,0 +1,70 @@
+== Bernoulli: p_hat = k/n ==
+data [1 1 0 1 1 1 0 1 0 1]  k=7 n=10
+p_hat = 7/10 = 0.7000   logLik(p_hat) = -6.108643
+profile log-likelihood l(p) = k*log(p) + (n-k)*log(1-p):
+  p=0.3  l(p)=-9.497834
+  p=0.5  l(p)=-6.931472
+  p=0.6  l(p)=-6.324652
+  p=0.7  l(p)=-6.108643  <- peak = MLE
+  p=0.8  l(p)=-6.390319
+  p=0.9  l(p)=-7.645279
+
+== Binomial (grouped): pooled proportion ==
+groups successes=[3 7 5] trials=[10 10 10]
+p_hat = 15/30 = 0.5000   logLik (incl. log C(n,k)) = -5.690003
+
+== Poisson: lambda_hat = mean count ==
+counts [2 3 3 4 8]  sum=20 n=5
+lambda_hat = 4.0000   logLik = -10.333436   Fisher SE = 0.8944
+
+== Normal: mean and variance, 1/n vs 1/(n-1) ==
+data [2 4 4 4 5 5 7 9]  n=8
+mu_hat       = 5.0000
+var_MLE      = sum(x-mu)^2/n     = 4.0000  (std 2.0000)  <- biased low by (n-1)/n
+var_unbiased = sum(x-mu)^2/(n-1) = 4.5714  (std 2.1381)  <- Bessel correction
+logLik(mu_hat, var_MLE) = -16.896686
+profile log-likelihood for mu (sigma^2 profiled out):
+  mu=3  l(mu)=-19.669274
+  mu=4  l(mu)=-17.789260
+  mu=5  l(mu)=-16.896686  <- peak = MLE
+  mu=6  l(mu)=-17.789260
+  mu=7  l(mu)=-19.669274
+
+== Exponential: rate_hat = 1/mean ==
+waiting times [0.4 1.2 0.8 2.6 0.9 1.5 3.1 0.7]  n=8
+mean = 1.4000   rate_hat = 1/mean = 0.7143   logLik = -10.691778   Fisher SE(rate) = 0.2525
+
+== Linear regression: Gaussian-noise MLE = least squares ==
+x [0 1 2 3 4 5]
+y [1.1 2.9 5.2 6.8 9.1 11]
+closed form: slope=1.991429 intercept=1.038095 RSS=0.107048 R^2=0.998460
+sigma2_MLE = RSS/n = 0.017841   sigma2_unbiased = RSS/(n-2) = 0.026762
+logLik at MLE = 3.565092
+gradient ascent on logLik from (0,0), 2000 steps: slope=1.991429 intercept=1.038095 logLik=3.565092
+logLik path: start -8028.4572 -> step 100 3.3762 -> final 3.5651 (monotone, checked in tests)
+
+== Fisher information and standard errors (plug-in at MLE) ==
+Bernoulli  k=7 n=10 p_hat=0.70: I=47.6190 SE=0.1449  approx 95% Wald CI [0.4160, 0.9840]
+Bernoulli  k=700 n=1000 p_hat=0.70: I=4761.9 SE=0.0145  approx 95% Wald CI [0.6716, 0.7284]  (SE shrinks like 1/sqrt(n))
+Normal     n=8 sigma^2=4: I(mu)=2.0000 SE(mu)=0.7071
+Normal     n=8 sigma^2=4: I(sigma^2)=0.2500 SE(sigma^2)=2.0000  (relative SE 50%: variances are noisy)
+observed information -l''(p_hat) = 47.6190 vs Fisher I(p_hat) = 47.6190 (agree, as theory says here)
+
+== MLE vs MAP on small samples ==
+Bernoulli k=1 n=1, Beta(2,2) prior: MLE=1.0000 MAP=0.6667 posterior mean=0.6000
+Bernoulli k=7 n=10, Beta(2,2) prior: MLE=0.7000 MAP=0.6667 posterior mean=0.6429
+Bernoulli k=70 n=100, Beta(2,2) prior: MLE=0.7000 MAP=0.6961 posterior mean=0.6923
+Bernoulli k=700 n=1000, Beta(2,2) prior: MLE=0.7000 MAP=0.6996 posterior mean=0.6992
+one success in one trial: MLE says p=1 for sure; the prior adds
+one pseudo-success and one pseudo-failure, so MAP says 2/3.
+as n grows the prior washes out and MAP -> MLE.
+Gaussian mean, prior N(0,1), sigma^2=1, data [10]: MLE=10.0000 MAP=5.0000 (prior weight 0.50)
+same, but 100 observations at 10:              MLE=10.0000 MAP=9.9010 (prior weight 0.0099)
+
+== Seeded sampling: simulate, then re-estimate (seed 42) ==
+Bernoulli(p=0.3),    n=10000: p_hat=0.3063      (Fisher SE ~ 0.0046)
+Poisson(lambda=4),   n=10000: lambda_hat=3.9913 (Fisher SE ~ 0.0200)
+Normal(mu=5, sd=2),  n=10000: mu_hat=5.0239 var_MLE=3.8786 var_unbiased=3.8790
+Exponential(rate=0.5), n=10000: rate_hat=0.4965 mean=2.0143
+every estimate lands within a few Fisher standard errors of the truth;
+that spread is exactly what the Fisher information predicts.
